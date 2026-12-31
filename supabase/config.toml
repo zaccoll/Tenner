@@ -1,0 +1,14 @@
+# Supabase reads this when it's linked to the GitHub repo. It then sets up the tables and the functions by itself.
+project_id = "tenner"
+[functions.ebay]
+enabled = true
+verify_jwt = true
+entrypoint = "./functions/ebay/index.ts"
+[functions.ebay-public]
+enabled = true
+verify_jwt = false
+entrypoint = "./functions/ebay-public/index.ts"
+[functions.update-sales]
+enabled = true
+verify_jwt = false
+entrypoint = "./functions/update-sales/index.ts"
