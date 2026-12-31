@@ -1,8 +1,9 @@
 # Supabase reads this when it's linked to the GitHub repo. It then sets up the tables and the functions by itself.
 project_id = "tenner"
+# This one checks the person's login itself, which also works with Supabase's newer login keys.
 [functions.ebay]
 enabled = true
-verify_jwt = true
+verify_jwt = false
 entrypoint = "./functions/ebay/index.ts"
 [functions.ebay-public]
 enabled = true
