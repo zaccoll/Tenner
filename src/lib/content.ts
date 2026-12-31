@@ -117,7 +117,7 @@ export const PACKS: Pack[] = [
   }
 ];
 
-export const STORY = { title: 'A real flip from Zac', price: '£80 to £95', body: 'Full Ralph Lauren tracksuit. That’s £15 more than it cost, before any postage or fees. Selling it as a full set makes it easy for one buyer to say yes.' };
+export const STORY = { title: 'A real flip', price: '£80 to £95', body: 'Full Ralph Lauren tracksuit. That’s £15 more than it cost, before any postage or fees. Selling it as a full set makes it easy for one buyer to say yes.' };
 
 export type Deal = { id: string; name: string; note: string; url: string; ad: boolean; checked_at?: string | null; ends_at?: string | null };
 export type Pick = { id: string; name: string; note: string; pay: number; sell: number };

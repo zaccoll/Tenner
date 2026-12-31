@@ -22,7 +22,7 @@ export default function RaceScreen() {
   if (race === undefined) return <Screen modal title="Race your mates" sub={err ? undefined : 'Loading…'}><Err>{err}</Err>{err ? <Btn label="Try again" onPress={load} /> : null}</Screen>;
   return (
     <Screen modal title="Race your mates" sub="See who gets from £10 to £1,000 first.">
-      <Field label="Your name" value={name} onChangeText={setName} maxLength={20} placeholder="Zac" hint="People in your race see your name, your pot and how many you’ve sold. They don’t see your items." />
+      <Field label="Your name" value={name} onChangeText={setName} maxLength={20} placeholder="FlipKing" hint="People in your race see your name, your pot and how many you’ve sold. They don’t see your items." />
       <Err>{err}</Err>
       <View style={{ gap: 12 }}><H>Got a code?</H><Field label="Race code" value={code} onChangeText={setCode} autoCapitalize="characters" autoCorrect={false} maxLength={12} /><Btn label="Join the race" disabled={busy || !name.trim() || !code.trim()} onPress={() => go(() => joinRace(code, name))} /></View>
       <View style={{ gap: 12 }}><H>Or start one</H><Field label="Race name" value={title} onChangeText={setTitle} maxLength={30} placeholder="Sunday league flippers" /><Btn quiet label="Start a race" disabled={busy || !name.trim() || !title.trim()} onPress={() => go(() => startRace(title, name))} /></View>

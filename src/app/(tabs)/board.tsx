@@ -39,7 +39,7 @@ export default function Board() {
   if (me === undefined) return <Screen title="Friends" sub={err ? undefined : 'Loading…'}><Err>{err}</Err>{err ? <Btn label="Try again" onPress={load} /> : null}</Screen>;
   if (!me || edit) return (
     <Screen title={me ? 'Your name' : 'Race your friends'} sub={me ? undefined : 'Pick a name to get on the leaderboard.'}>
-      <Field label="Name" value={name} onChangeText={setName} maxLength={20} placeholder="ZacFlips" autoCorrect={false} hint="Use a nickname, not your full name." />
+      <Field label="Name" value={name} onChangeText={setName} maxLength={20} placeholder="FlipKing" autoCorrect={false} hint="Use a nickname, not your full name." />
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}><View style={{ flex: 1 }}><T bold>Show me to everyone</T><T dim style={{ fontSize: 14 }}>If this is off, only your friends see you.</T></View><Switch accessibilityLabel="Show me to everyone" value={open} onValueChange={setOpen} trackColor={{ true: RED }} /></View>
       <T dim style={{ fontSize: 14 }}>People see your name, profit, sales and step. They never see what you bought or sold.</T>
       <Err>{err}</Err>
