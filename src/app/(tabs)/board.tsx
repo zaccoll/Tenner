@@ -2,7 +2,8 @@ import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Alert, Share, Switch, View } from 'react-native';
 import { gbp, plural, scores } from '../../lib/engine';
-import { ebayReady, acceptFriend, addFriend, blockUser, board, myFriends, myProfile, online, removeFriend, reportUser, saveProfile, sendScore, type BoardRow, type Friend, type Profile, type SortBy } from '../../lib/online';
+import { acceptFriend, addFriend, blockUser, board, myFriends, myProfile, online, removeFriend, reportUser, saveProfile, sendScore, type BoardRow, type Friend, type Profile, type SortBy } from '../../lib/online';
+import { useLive } from '../../lib/live';
 import { useStore } from '../../lib/store';
 import { Btn, buzz, Chips, Err, Field, H, Link2, Note, RED, Row, Screen, Small, T } from '../../ui/kit';
 const say = (e: unknown) => { const m = String((e as Error)?.message); return /bad name/.test(m) ? 'Pick a different name. Use 2 to 20 letters or numbers, and keep it clean.' : /no such code/.test(m) ? 'That code doesn’t match anyone. Check it with your friend.' : /that is you/.test(m) ? 'That’s your own code. Ask your friend for theirs.' : /too many/.test(m) ? 'You’ve sent a lot of requests. Wait for some to be accepted.' : 'That didn’t work. Check your signal and try again.'; };
@@ -10,6 +11,7 @@ const BY: Record<string, SortBy> = { Profit: 'profit', 'Items sold': 'sold', 'To
 const show = (r: BoardRow, by: SortBy) => (by === 'sold' ? String(r.sold) : gbp(r[by]));
 
 export default function Board() {
+  const ebayReady = useLive().ebay;
   const { data } = useStore();
   const [me, setMe] = useState<Profile | null>(), [friends, setFriends] = useState<Friend[]>([]), [rows, setRows] = useState<BoardRow[]>([]);
   const [who, setWho] = useState('Friends'), [by, setBy] = useState(ebayReady ? 'Total sales' : 'Profit'), [count, setCount] = useState('eBay checked'), [when, setWhen] = useState('This month');

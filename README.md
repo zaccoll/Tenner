@@ -42,6 +42,8 @@ Change `bundleIdentifier` in `app.json` to one you own first, because it can't c
 ### 2. Keys
 Put the live public keys in `src/lib/keys.ts`. For testing, `.env` (copy `.env.example`) replaces them. Never add a Supabase secret or `service_role` key, a RevenueCat secret key or an eBay secret to the code.
 
+Payments, eBay and the privacy link can also be switched on later in the `app_settings` table, without a new build: `revenuecat_ios_key` (the public one that starts `appl_`), `ebay_on` and `privacy_url`. Anyone can read that table, so never put a secret in it.
+
 ### 3. Payments
 Make these in App Store Connect, then import them into RevenueCat:
 
@@ -65,14 +67,7 @@ In RevenueCat, put all seven in the current offering as custom packages, using e
 Edit `deals` and `picks` in the dashboard and the app picks them up. Set `ad` to true on any link that earns money. Without the GitHub link, paste each file in `supabase/migrations` into the SQL Editor in order.
 
 ### 5. Sales that update themselves
-The GitHub link in step 4 puts the server code live. Add `CRON_SECRET` (a long random password) under Edge Functions, then Secrets, in the dashboard. Or use the command line tool:
-
-    npx supabase login
-    npx supabase link --project-ref YOUR-PROJECT
-    npx supabase secrets set CRON_SECRET=a-long-random-password
-    npx supabase functions deploy
-
-Then fill in the two values in `supabase/schedule.sql` and run it. Every morning it looks at each shop in the `shops` table and lists the ones showing "Up to X% off". The `status` column shows what happened:
+Nothing to do. The GitHub link in step 4 puts the code live, and `supabase/migrations` makes the password and the daily timer by itself. The first update runs within about ten minutes. Every morning it looks at each shop in the `shops` table and lists the ones showing "Up to X% off". The `status` column shows what happened:
 
 - `sale` or `no sale`: it worked.
 - `not allowed`: the shop's robots.txt asks automatic visitors to stay away, so it does.
@@ -83,12 +78,9 @@ Expect several big shops to say no. **Awin is the reliable way:** it's a network
 ### 6. eBay
 1. Join the eBay Developers Program and create a Production keyset.
 2. Add a redirect (RuName). Set both the accepted and declined addresses to `https://YOUR-PROJECT.supabase.co/functions/v1/ebay-public`.
-3. Add these secrets (in the dashboard under Edge Functions, then Secrets, or like this):
-
-        npx supabase secrets set EBAY_CLIENT_ID=... EBAY_CLIENT_SECRET=... EBAY_RUNAME=... EBAY_ENDPOINT=https://YOUR-PROJECT.supabase.co/functions/v1/ebay-public EBAY_VERIFICATION_TOKEN=32-to-80-letters-and-numbers EBAY_TOKEN_KEY=$(openssl rand -base64 32)
-
-4. In eBay's Alerts and Notifications page, enter the same endpoint and verification token for account deletion messages. eBay needs this before production keys work.
-5. Set `ebayOn: true` in `src/lib/keys.ts` and make a new build. It needs a real build, not Expo Go.
+3. Put the client ID and RuName in `EBAY_IDS` in `supabase/functions/_shared/setup.ts`. They're public. Add the client secret, and nothing else, as `EBAY_CLIENT_SECRET` in the dashboard under Edge Functions, then Secrets.
+4. In eBay's Alerts and Notifications page, enter the same address and the word from `EBAY_WORD` in `setup.ts` for account deletion messages. eBay needs this before production keys work.
+5. Set `ebay_on` to `true` in the `app_settings` table. The app picks it up next time it opens, with no new build. It needs a real build, not Expo Go.
 
 To practise first, use Sandbox keys and set `EBAY_SANDBOX=true`.
 

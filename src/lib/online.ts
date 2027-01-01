@@ -5,7 +5,7 @@ import * as WebBrowser from 'expo-web-browser';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { useEffect, useState } from 'react';
 import type { scores, ShopSale } from './engine';
-import { EBAY_ON, SUPABASE_KEY, SUPABASE_URL } from './config';
+import { SUPABASE_KEY, SUPABASE_URL } from './config';
 import { DEALS, PICKS, type Deal, type Pick } from './content';
 
 export const online = !!SUPABASE_URL && !!SUPABASE_KEY;
@@ -35,7 +35,8 @@ export async function myRace(): Promise<Race | null> {
 export async function startRace(raceName: string, myName: string) { await signIn(); must(await db().rpc('start_race', { race_name: raceName, my_name: myName })); }
 export async function joinRace(code: string, myName: string) { await signIn(); must(await db().rpc('join_race', { join_code: code, my_name: myName })); }
 
-export const ebayReady = online && EBAY_ON;
+/** The switches saved on the server. See live.ts. */
+export const askLive = async () => must(await db().from('app_settings').select('key, value')) as { key: string; value: string }[];
 async function ebay<R>(action: string, more: object = {}): Promise<R> {
   const r = await db().functions.invoke('ebay', { body: { action, ...more } });
   if (!r.error) return r.data as R;

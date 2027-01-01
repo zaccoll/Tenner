@@ -3,12 +3,14 @@ import { View } from 'react-native';
 import { STEP_TIPS } from '../../lib/content';
 import { gbp, personalTips, plural, summary } from '../../lib/engine';
 import { forecast } from '../../lib/flip';
-import { ebayReady, online } from '../../lib/online';
+import { online } from '../../lib/online';
+import { useLive } from '../../lib/live';
 import { useStore } from '../../lib/store';
 import { Stairs } from '../../ui/art';
 import { StockList, Story } from '../../ui/bits';
 import { Btn, Bullets, Err, Facts, H, Note, Screen, T } from '../../ui/kit';
 export default function Home() {
+  const ebayReady = useLive().ebay;
   const { data, saveFailed } = useStore(), s = summary(data.items), when = forecast(data.items), none = !data.items.length;
   const title = none ? 'Turn £10 into £1,000' : s.done ? 'You made it to £1,000' : s.bust ? 'You’re out of cash' : `${gbp(s.next! - s.pot)} to step ${s.step + 2}`;
   const sub = none ? 'Buy something for up to £10, sell it, then use what you made to buy the next thing.' : s.done ? `It took you ${plural(s.day, 'day')}.` : s.bust ? 'It happens. Start again with a fresh tenner.' : `Day ${s.day}. You’re on step ${s.step + 1} of 8.`;

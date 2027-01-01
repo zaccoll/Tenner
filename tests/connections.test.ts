@@ -75,3 +75,18 @@ test('the checked board can’t be fooled', () => {
   assert.equal(checkClaims([{ sale: 's1', buy: 'b1' }, { sale: 's2', buy: 'b1' }], s, b)[1].cost, null); // one buy, one flip
   assert.deepEqual(checkClaims([null as never], s, b), []);
 });
+
+test('the server works out its own settings, and only the eBay secret is missing', async () => {
+  const { ebayAddress, ebayApp, ebayWord, lockKey } = await import('../supabase/functions/_shared/setup.ts');
+  const base: Record<string, string> = { SUPABASE_URL: 'https://x.supabase.co', SUPABASE_SERVICE_ROLE_KEY: 'server' }, get = (k: string) => base[k];
+  assert.equal(ebayAddress(get), 'https://x.supabase.co/functions/v1/ebay-public'); assert.match(ebayWord(get), /^[\w-]{32,80}$/);
+  assert.throws(() => ebayApp((k) => ({ ...base, EBAY_CLIENT_ID: 'a', EBAY_RUNAME: 'b' } as Record<string, string>)[k]), /EBAY_CLIENT_SECRET/);
+  const key = lockKey(get); assert.equal(await unlock(await lock('hello', key), key), 'hello');
+  assert.notEqual(key, lockKey((k) => (k === 'SUPABASE_SERVICE_ROLE_KEY' ? 'other' : base[k])));
+});
+test('switches from the server can only turn on things that look right', async () => {
+  const { readSettings } = await import('../src/lib/settings.ts'), off = { ebay: false, revenueCat: '', privacy: '' }, row = (key: string, value: string) => ({ key, value });
+  assert.deepEqual(readSettings([row('ebay_on', 'true'), row('revenuecat_ios_key', 'appl_abc1'), row('privacy_url', 'https://a.b/c')], off), { ebay: true, revenueCat: 'appl_abc1', privacy: 'https://a.b/c' });
+  assert.deepEqual(readSettings([row('ebay_on', 'yes'), row('revenuecat_ios_key', 'sk_secret'), row('privacy_url', 'javascript:x')], off), off);
+  assert.deepEqual(readSettings(null, off), off);
+});

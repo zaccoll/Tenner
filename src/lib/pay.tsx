@@ -2,7 +2,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Platform } from 'react-native';
 import type { CustomerInfo, PurchasesPackage } from 'react-native-purchases';
-import { REVENUECAT_KEY } from './config';
+import { useLive } from './live';
 import { useStore } from './store';
 
 export type Product = 'pro_monthly' | 'pro_yearly' | 'picks_monthly' | 'pack_buy' | 'pack_charity' | 'pack_trainers' | 'pack_carboot';
@@ -12,10 +12,10 @@ const unlocks = (p: string) => (p.startsWith('pro_') ? 'pro' : p === 'picks_mont
 type Result = 'ok' | 'cancelled' | 'pending' | 'failed' | 'off';
 type Pay = { live: boolean; testing: boolean; has(key: string): boolean; price(p: Product): string; buy(p: Product): Promise<Result>; restore(): Promise<Result> };
 const Ctx = createContext<Pay | null>(null);
-const live = !!REVENUECAT_KEY && Platform.OS === 'ios';
+let started = '';
 
 export function PayProvider({ children }: { children: ReactNode }) {
-  const { data, set } = useStore();
+  const { data, set } = useStore(), key = useLive().revenueCat, live = !!key && Platform.OS === 'ios';
   const [owned, setOwned] = useState<string[]>([]), [packs, setPacks] = useState<PurchasesPackage[]>([]);
   const take = useCallback((c: CustomerInfo) => setOwned(Object.keys(c.entitlements.active)), []);
   useEffect(() => {
@@ -24,7 +24,7 @@ export function PayProvider({ children }: { children: ReactNode }) {
     (async () => {
       const P = (await import('react-native-purchases')).default;
       if (stop) return;
-      P.configure({ apiKey: REVENUECAT_KEY });
+      if (started !== key) { P.configure({ apiKey: key }); started = key; }
       P.addCustomerInfoUpdateListener(take);
       off = () => { P.removeCustomerInfoUpdateListener(take); };
       const [info, offers] = await Promise.allSettled([P.getCustomerInfo(), P.getOfferings()]);
@@ -33,7 +33,7 @@ export function PayProvider({ children }: { children: ReactNode }) {
       if (offers.status === 'fulfilled') setPacks(offers.value.current?.availablePackages ?? []);
     })().catch(() => {});
     return () => { stop = true; off(); };
-  }, [take]);
+  }, [key, live, take]);
 
   const pay = useMemo<Pay>(() => {
     // Test unlocks only ever count in a development build, never in the App Store app.
@@ -57,7 +57,7 @@ export function PayProvider({ children }: { children: ReactNode }) {
         try { const P = (await import('react-native-purchases')).default, c = await P.restorePurchases(); take(c); return Object.keys(c.entitlements.active).length ? 'ok' : 'failed'; } catch { return 'failed'; }
       },
     };
-  }, [owned, packs, data.tests, set, take]);
+  }, [live, owned, packs, data.tests, set, take]);
   return <Ctx.Provider value={pay}>{children}</Ctx.Provider>;
 }
 export function usePay() { const p = useContext(Ctx); if (!p) throw new Error('PayProvider is missing'); return p; }

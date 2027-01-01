@@ -61,3 +61,18 @@ test('racing is private and can’t be tampered with', async () => {
   await as('authenticated', B, 'select delete_me()'); assert.equal((await db.query('select * from ebay_links')).rows.length, 0); await as('authenticated', A, 'select leave_race()');
   assert.deepEqual((await db.query<any>(`select (select count(*)::int from races) r, (select count(*)::int from auth.users) u`)).rows[0], { r: 0, u: 2 }); assert.equal((await db.query('select * from profiles')).rows.length, 2);
 });
+
+test('the daily update sets itself up, and its password stays on the server', async () => {
+  const db = new PGlite(), no = (role: string, sql: string) => assert.rejects(async () => { await db.exec(`set role ${role}`); try { await db.query(sql); } finally { await db.exec('reset role'); } }, /permission denied|row-level/);
+  await db.exec(`create role anon; create role authenticated; create role service_role; create schema auth; create table auth.users(id uuid primary key);
+    create function auth.uid() returns uuid language sql stable as $$ select null::uuid $$; grant usage on schema auth, public to anon, authenticated; alter default privileges in schema public grant all on tables to anon, authenticated;
+    create schema net; create table net.calls(url text, headers jsonb); create function net.http_post(url text, headers jsonb, body jsonb, timeout_milliseconds int) returns bigint language sql as $$ insert into net.calls values (url, headers) returning 1::bigint $$;`);
+  for (const f of readdirSync('supabase/migrations').sort()) await db.exec(readFileSync(`supabase/migrations/${f}`, 'utf8'));
+  const calls = async () => (await db.query<any>('select * from net.calls')).rows, pass = (await db.query<any>(`select value from server_keys`)).rows[0].value;
+  assert.match(pass, /^[0-9a-f]{64}$/);
+  await db.query('select run_sales_update(true)'); assert.equal((await calls()).length, 1); assert.equal((await calls())[0].headers['x-cron-secret'], pass);
+  await db.exec('update shops set checked_at = now()'); await db.query('select run_sales_update(true)'); assert.equal((await calls()).length, 1);
+  await db.query('select run_sales_update()'); assert.equal((await calls()).length, 2);
+  for (const r of ['anon', 'authenticated']) { await no(r, 'select * from server_keys'); await no(r, 'select run_sales_update()'); await no(r, `update app_settings set value = 'true'`); }
+  await db.exec('set role anon'); assert.equal((await db.query('select * from app_settings')).rows.length, 3); await db.exec('reset role');
+});

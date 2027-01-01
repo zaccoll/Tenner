@@ -1,6 +1,7 @@
 // Called by the app with the person's own login. Actions: start, finish, sales, check, status, unlink.
 import { createClient } from 'npm:@supabase/supabase-js@2';
-import { checkClaims, consentUrl, freshToken, lock, recentBuys, recentSales, swapCode, unlock, whoIs, type EbayEnv } from '../_shared/ebay.ts';
+import { checkClaims, consentUrl, freshToken, lock, recentBuys, recentSales, swapCode, unlock, whoIs } from '../_shared/ebay.ts';
+import { ebayApp, lockKey } from '../_shared/setup.ts';
 const env = (k: string) => { const v = Deno.env.get(k); if (!v) throw new Error(`${k} is not set`); return v; };
 const say = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 
@@ -10,8 +11,8 @@ Deno.serve(async (req) => {
     const admin = createClient(env('SUPABASE_URL'), env('SUPABASE_SERVICE_ROLE_KEY'), { auth: { persistSession: false } });
     const jwt = req.headers.get('Authorization')?.replace(/^Bearer /, '') ?? '', { data: { user } } = await admin.auth.getUser(jwt);
     if (!user) return say({ error: 'sign in first' }, 401);
-    const e: EbayEnv = { id: env('EBAY_CLIENT_ID'), secret: env('EBAY_CLIENT_SECRET'), ruName: env('EBAY_RUNAME'), sandbox: Deno.env.get('EBAY_SANDBOX') === 'true' };
-    const { action, code, state, flips } = await req.json(), key = env('EBAY_TOKEN_KEY');
+    const e = ebayApp((k) => Deno.env.get(k));
+    const { action, code, state, flips } = await req.json(), key = lockKey((k) => Deno.env.get(k));
 
     if (action === 'start') {
       const s = crypto.randomUUID() + crypto.randomUUID();

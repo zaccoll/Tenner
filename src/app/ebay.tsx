@@ -2,10 +2,12 @@ import { router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Alert, View } from 'react-native';
 import { gbp, matchSales, nice, summary } from '../lib/engine';
-import { connectEbay, disconnectEbay, ebayList, ebayReady, type EbayList } from '../lib/online';
+import { connectEbay, disconnectEbay, ebayList, type EbayList } from '../lib/online';
+import { useLive } from '../lib/live';
 import { useStore } from '../lib/store';
 import { Btn, buzz, Err, H, Link2, Note, Screen, T } from '../ui/kit';
 export default function Ebay() {
+  const ebayReady = useLive().ebay;
   const { data, set } = useStore(), [got, setSales] = useState<EbayList | null>(), [err, setErr] = useState<string | null>(null), [busy, setBusy] = useState(false);
   const run = useCallback(async (job?: () => Promise<unknown>) => {
     setBusy(true); setErr(null);
@@ -13,7 +15,7 @@ export default function Ebay() {
     catch (e) { if ((e as Error).message === 'reconnect') { setSales(null); setErr('eBay needs you to sign in again.'); } else setErr('eBay didn’t answer. Check your signal and try again.'); }
     finally { setBusy(false); }
   }, []);
-  useEffect(() => { if (ebayReady) run(); }, [run]);
+  useEffect(() => { if (ebayReady) run(); }, [run, ebayReady]);
   if (!ebayReady) return <Screen modal title="Your eBay sales" sub="The eBay connection isn’t switched on yet." />;
   if (got === undefined) return <Screen modal title="Your eBay sales" sub={err ? undefined : 'Loading…'}><Err>{err}</Err>{err ? <Btn label="Try again" onPress={() => run()} /> : null}</Screen>;
   if (got === null) return (

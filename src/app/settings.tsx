@@ -3,15 +3,15 @@ import * as Sharing from 'expo-sharing';
 import { useState } from 'react';
 import { Alert, Linking, Platform, Switch, View } from 'react-native';
 import { router } from 'expo-router';
-import { PRIVACY_URL } from '../lib/config';
 import { cleanItems, plural, toCsv, today } from '../lib/engine';
 import { deleteOnline, online } from '../lib/online';
+import { useLive } from '../lib/live';
 import { usePay } from '../lib/pay';
 import { askToRemind } from '../lib/remind';
 import { useStore } from '../lib/store';
 import { Btn, Err, H, Link2, RED, Screen, T } from '../ui/kit';
 export default function Settings() {
-  const { data, set, restart, replaceAll } = useStore(), pay = usePay(), [err, setErr] = useState<string | null>(null), phone = Platform.OS !== 'web';
+  const { data, set, restart, replaceAll } = useStore(), pay = usePay(), { privacy } = useLive(), [err, setErr] = useState<string | null>(null), phone = Platform.OS !== 'web';
   const send = async (name: string, text: string, type: string) => { setErr(null); try { const f = new File(Paths.cache, name); if (f.exists) f.delete(); f.create(); f.write(text); await Sharing.shareAsync(f.uri, { mimeType: type }); } catch { setErr('That didn’t save. Try again.'); } };
   const bring = async () => {
     setErr(null);
@@ -33,7 +33,7 @@ export default function Settings() {
       <View style={{ gap: 10 }}><H>Your flips</H>{phone ? <><Btn quiet label="Save a spreadsheet" disabled={!data.items.length} onPress={() => send(`tenner-${today()}.csv`, '\ufeff' + toCsv(data.items), 'text/csv')} /><Btn quiet label="Save a backup" disabled={!data.items.length} onPress={() => send(`tenner-backup-${today()}.json`, JSON.stringify({ app: 'tenner', items: data.items }), 'application/json')} /><Btn quiet label="Bring back a backup" onPress={bring} /><T dim style={{ fontSize: 14 }}>Your flips are only kept on this phone, so save a backup now and then. Photos aren’t included in it.</T></> : null}<Btn quiet label="Start the challenge again" disabled={!data.items.length} onPress={again} /></View>
       {online ? <View style={{ gap: 10 }}><H>Online account</H><Btn quiet label="Delete my online account" onPress={wipe} /></View> : null}
       {pay.testing && data.tests.length ? <Btn quiet label="Lock the paid parts again (testing)" onPress={() => set({ tests: [] })} /> : null}
-      {PRIVACY_URL ? <Link2 label="Privacy policy" onPress={() => Linking.openURL(PRIVACY_URL)} /> : null}
+      {privacy ? <Link2 label="Privacy policy" onPress={() => Linking.openURL(privacy)} /> : null}
     </Screen>
   );
 }
